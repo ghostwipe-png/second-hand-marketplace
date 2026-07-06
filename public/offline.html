@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>You're offline — Second Hand</title>
+<meta name="theme-color" content="#3B2A1E">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png">
+<style>
+  .offline-page {
+    min-height: 70vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  
+  .offline-card {
+    background: var(--paper);
+    border-radius: var(--radius);
+    padding: 32px 24px;
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 12px 28px var(--paper-shadow);
+    position: relative;
+    transform: rotate(-0.5deg);
+  }
+  
+  .offline-card::before {
+    content: "";
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #F3CB77, #C68A20);
+    box-shadow: 0 2px 3px rgba(0,0,0,0.3);
+  }
+  
+  .offline-icon {
+    font-size: 56px;
+    margin-bottom: 12px;
+    display: block;
+    animation: float 3s ease-in-out infinite;
+  }
+  
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-8px); }
+  }
+  
+  .offline-title {
+    font-family: var(--font-hand);
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin: 0 0 8px;
+    color: var(--ink);
+  }
+  
+  .offline-message {
+    color: #6b7280;
+    margin-bottom: 20px;
+    line-height: 1.5;
+    font-size: 0.9rem;
+  }
+  
+  .offline-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .retry-btn {
+    display: block;
+    width: 100%;
+    background: var(--mustard);
+    color: var(--ink);
+    border: none;
+    padding: 12px;
+    border-radius: var(--radius);
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: var(--font-body);
+    box-shadow: 0 3px 0 rgba(0,0,0,0.2);
+    transition: all 0.15s;
+  }
+  .retry-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.2);
+  }
+  
+  .cached-links {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  
+  .cached-link {
+    font-size: 0.78rem;
+    color: var(--forest);
+    text-decoration: underline;
+    padding: 4px 8px;
+    font-weight: 600;
+  }
+  .cached-link:hover {
+    color: var(--mustard-dark);
+  }
+  
+  .status-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--danger);
+    margin-right: 4px;
+    animation: blink 1.5s ease-in-out infinite;
+  }
+  
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+  
+  .status-text {
+    font-size: 0.75rem;
+    color: #9ca3af;
+    margin-top: 16px;
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="inner">
+    <a class="logo" href="/">Second<span>Hand</span></a>
+    <nav class="main-nav">
+      <a class="nav-link" href="/">Browse</a>
+      <a class="nav-link" href="/cart.html">Cart</a>
+    </nav>
+  </div>
+</header>
+
+<div class="offline-page">
+  <div class="offline-card">
+    <span class="offline-icon">📡</span>
+    <h1 class="offline-title">No Connection</h1>
+    <p class="offline-message">
+      You're offline right now. But don't worry — you can still browse listings and pages you've visited before. Everything syncs back up when you're connected.
+    </p>
+    
+    <div class="offline-actions">
+      <button class="retry-btn" onclick="retry()">
+        🔄 Check Connection
+      </button>
+    </div>
+    
+    <div class="cached-links">
+      <a href="/" class="cached-link">🏠 Home</a>
+      <a href="/sell.html" class="cached-link">💰 Sell</a>
+      <a href="/cart.html" class="cached-link">🛒 Cart</a>
+      <a href="/my-listings.html" class="cached-link">📋 My Listings</a>
+    </div>
+    
+    <p class="status-text">
+      <span class="status-dot"></span> Waiting for connection...
+    </p>
+  </div>
+</div>
+
+<footer class="site-footer">Second Hand — built for people, not middlemen.</footer>
+
+<script>
+  const statusDot = document.querySelector('.status-dot');
+  const statusText = document.querySelector('.status-text');
+
+  function retry() {
+    const btn = document.querySelector('.retry-btn');
+    btn.textContent = '⏳ Checking...';
+    btn.disabled = true;
+    btn.style.opacity = '0.6';
+    
+    // Try to fetch a tiny resource
+    fetch('/manifest.json', { 
+      method: 'HEAD',
+      cache: 'no-store' 
+    })
+    .then(() => {
+      window.location.href = '/';
+    })
+    .catch(() => {
+      btn.textContent = '❌ Still Offline';
+      btn.style.opacity = '1';
+      setTimeout(() => {
+        btn.textContent = '🔄 Check Connection';
+        btn.disabled = false;
+      }, 1500);
+    });
+  }
+
+  // Auto-check connection periodically
+  let checkInterval = setInterval(() => {
+    if (navigator.onLine) {
+      fetch('/manifest.json', { method: 'HEAD', cache: 'no-store' })
+        .then(() => {
+          clearInterval(checkInterval);
+          statusDot.style.background = '#10b981';
+          statusDot.style.animation = 'none';
+          statusText.innerHTML = '<span style="background:#10b981;width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px;"></span> Back online! Redirecting...';
+          setTimeout(() => {
+            window.location.href = '/';
+          }, 500);
+        })
+        .catch(() => {});
+    }
+  }, 3000);
+
+  // Auto-reload when connection returns
+  window.addEventListener('online', () => {
+    clearInterval(checkInterval);
+    statusDot.style.background = '#10b981';
+    statusDot.style.animation = 'none';
+    statusText.innerHTML = '<span style="background:#10b981;width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px;"></span> Back online! Redirecting...';
+    setTimeout(() => {
+      window.location.href = '/';
+    }, 500);
+  });
+
+  window.addEventListener('offline', () => {
+    statusDot.style.background = '#ef4444';
+    statusDot.style.animation = 'blink 1.5s ease-in-out infinite';
+    statusText.innerHTML = '<span class="status-dot"></span> Waiting for connection...';
+  });
+
+  // Update status on load
+  if (navigator.onLine) {
+    statusDot.style.background = '#f59e0b';
+    statusDot.style.animation = 'none';
+    statusText.innerHTML = '<span style="background:#f59e0b;width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px;"></span> Connection unstable...';
+  }
+</script>
+</body>
+</html>

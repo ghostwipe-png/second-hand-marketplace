@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://second-hand.petersonadipo.workers.dev/sitemap.xml

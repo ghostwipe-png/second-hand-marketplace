@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Listing — Second Hand</title>
+<link rel="stylesheet" href="/css/style.css">
+
+<!-- PWA Meta Tags -->
+<meta name="theme-color" content="#f59e0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Second Hand">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512x512.png">
+
+<!-- Dynamic SEO Meta Tags -->
+<meta property="og:type" content="product">
+<meta property="og:site_name" content="Second Hand Marketplace">
+<meta name="twitter:card" content="product">
+
+<!-- Preload critical resources -->
+<link rel="preload" href="/css/style.css" as="style">
+<link rel="preload" href="/js/app.js" as="script">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://second-hand.petersonadipo.workers.dev">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="inner">
+    <a class="logo" href="/">MARKET<span>PLACE</span></a>
+    <nav class="main-nav">
+      <a class="nav-link" href="/" data-i18n="browse">Browse</a>
+      <a class="nav-link" href="/sell.html" data-i18n="sell">Sell an item</a>
+      <a class="nav-link" href="/my-listings.html" data-i18n="myListings">My listings</a>
+      <a class="nav-link cart-link" href="/cart.html">
+        <span data-i18n="cart">Cart</span>
+        <span class="cart-count" data-cart-count>0</span>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="itemContainer">
+    <p class="empty-state">Loading listing…</p>
+  </div>
+</div>
+
+<!-- Image Lightbox -->
+<div class="lightbox" id="lightbox">
+  <span class="lightbox-close" id="lightboxClose">&times;</span>
+  <img class="lightbox-content" id="lightboxImg">
+  <div class="lightbox-caption" id="lightboxCaption"></div>
+  <button class="lightbox-prev" id="lightboxPrev">&#10094;</button>
+  <button class="lightbox-next" id="lightboxNext">&#10095;</button>
+</div>
+
+<footer class="site-footer">Second Hand — built for people, not middlemen.</footer>
+
+<script src="/js/app.js"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  const id = params.get("id");
+  const container = document.getElementById("itemContainer");
+  let currentItem = null;
+  let currentImageIndex = 0;
+
+  function updatePageTranslations() {
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (key) el.textContent = t(key);
+    });
+  }
+
+  function updateSEOMeta(item) {
+    // Update page title
+    document.title = `${item.title} — ${formatPrice(item.price)} — Second Hand`;
+    
+    // Update meta tags
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) {
+      metaDesc.setAttribute('content', `${item.title} - ${formatPrice(item.price)}. ${item.description.substring(0, 150)}...`);
+    }
+    
+    // Open Graph
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', item.title);
+    else {
+      const meta = document.createElement('meta');
+      meta.setAttribute('property', 'og:title');
+      meta.setAttribute('content', item.title);
+      document.head.appendChild(meta);
+    }
+    
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) ogDesc.setAttribute('content', `${formatPrice(item.price)} — ${item.description.substring(0, 150)}...`);
+    
+    const ogImage = document.querySelector('meta[property="og:image"]');
+    if (ogImage && item.images[0]) ogImage.setAttribute('content', `${window.location.origin}${api.imageUrl(item.images[0])}`);
+    
+    const ogUrl = document.querySelector('meta[property="og:url"]');
+    if (ogUrl) ogUrl.setAttribute('content', window.location.href);
+  }
+
+  function openLightbox(index) {
+    currentImageIndex = index;
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxCaption = document.getElementById('lightboxCaption');
+    
+    lightbox.style.display = 'block';
+    lightboxImg.src = currentItem.images.map(api.imageUrl)[index];
+    lightboxCaption.textContent = `${currentItem.title} — ${index + 1}/${currentItem.images.length}`;
+    
+    // Update navigation buttons
+    document.getElementById('lightboxPrev').style.display = currentItem.images.length > 1 ? 'block' : 'none';
+    document.getElementById('lightboxNext').style.display = currentItem.images.length > 1 ? 'block' : 'none';
+  }
+
+  function navigateLightbox(direction) {
+    const images = currentItem.images;
+    currentImageIndex = (currentImageIndex + direction + images.length) % images.length;
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxCaption = document.getElementById('lightboxCaption');
+    
+    lightboxImg.src = api.imageUrl(images[currentImageIndex]);
+    lightboxCaption.textContent = `${currentItem.title} — ${currentImageIndex + 1}/${images.length}`;
+  }
+
+  // Lightbox controls
+  document.addEventListener('DOMContentLoaded', () => {
+    const lightbox = document.getElementById('lightbox');
+    document.getElementById('lightboxClose').addEventListener('click', () => {
+      lightbox.style.display = 'none';
+    });
+    
+    document.getElementById('lightboxPrev').addEventListener('click', () => navigateLightbox(-1));
+    document.getElementById('lightboxNext').addEventListener('click', () => navigateLightbox(1));
+    
+    // Close on click outside
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox) lightbox.style.display = 'none';
+    });
+    
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+      if (lightbox.style.display === 'block') {
+        if (e.key === 'ArrowLeft') navigateLightbox(-1);
+        if (e.key === 'ArrowRight') navigateLightbox(1);
+        if (e.key === 'Escape') lightbox.style.display = 'none';
+      }
+    });
+    
+    // Swipe support for mobile
+    let touchStartX = 0;
+    lightbox.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    });
+    
+    lightbox.addEventListener('touchend', (e) => {
+      const touchEndX = e.changedTouches[0].screenX;
+      const diff = touchStartX - touchEndX;
+      
+      if (Math.abs(diff) > 50) {
+        navigateLightbox(diff > 0 ? 1 : -1);
+      }
+    });
+  });
+
+  function render(item) {
+    currentItem = item;
+    const images = item.images.length ? item.images.map(api.imageUrl) : [];
+    const categoryLabel = CATEGORY_LABELS[item.category] || item.category;
+    
+    // Update SEO meta tags
+    updateSEOMeta(item);
+
+    container.innerHTML = `
+      <div class="item-page">
+        <div class="gallery">
+          <div class="gallery-main" id="galleryMain" 
+               style="${images[0] ? `background-image:url('${images[0]}')` : ''}"
+               ${images[0] ? `onclick="openLightbox(0)"` : ''}>
+            ${!images[0] ? '<span class="no-image">📷 No photo</span>' : ''}
+            ${images.length > 1 ? `<span class="gallery-badge">1/${images.length}</span>` : ''}
+          </div>
+          ${images.length > 1 ? `
+            <div class="gallery-thumbs">
+              ${images.map((src, i) => `
+                <img src="${src}" data-idx="${i}" class="${i === 0 ? "active" : ""}" 
+                     onclick="event.stopPropagation(); openLightbox(${i})"
+                     alt="Photo ${i + 1}">
+              `).join("")}
+            </div>` : ""}
+        </div>
+        
+        <div class="item-info">
+          <div class="item-header">
+            <h1>${escapeHtml(item.title)}</h1>
+            ${item.sold ? `<span class="sold-badge">${t('sold')}</span>` : ''}
+          </div>
+          
+          <div class="item-meta">
+            <span class="price-tag">${formatPrice(item.price)}</span>
+            <span class="category-badge">${categoryLabel}</span>
+            <span class="time-badge">${timeAgo(item.createdAt)}</span>
+          </div>
+          
+          <div class="item-description">
+            <h3>${t('description')}</h3>
+            <p>${escapeHtml(item.description)}</p>
+          </div>
+          
+          ${item.sold ? `
+            <div class="sold-notice">
+              <span>⚠️</span> This item has already been sold.
+            </div>
+          ` : `
+            <div class="item-actions">
+              <div class="action-row">
+                <button class="btn btn-primary btn-lg" id="buyNowBtn">
+                  💬 ${t('buyNow')}
+                </button>
+                <button class="btn btn-forest" id="addCartBtn">
+                  🛒 ${t('addToCart')}
+                </button>
+              </div>
+              <a class="btn btn-whatsapp btn-block" id="contactBtn">
+                <span class="whatsapp-icon">💬</span> ${t('contactSeller')}
+              </a>
+              
+              <div class="share-section">
+                <span class="share-label">${t('share')}:</span>
+                <div class="share-buttons">
+                  <button class="share-btn" onclick="shareOnWhatsApp(currentItem)" title="WhatsApp">
+                    📱 WhatsApp
+                  </button>
+                  <button class="share-btn" onclick="shareOnFacebook(currentItem)" title="Facebook">
+                    📘 Facebook
+                  </button>
+                  <button class="share-btn" onclick="shareOnTwitter(currentItem)" title="Twitter">
+                    🐦 X
+                  </button>
+                  ${navigator.share ? `
+                    <button class="share-btn" onclick="shareListing(currentItem)" title="Share">
+                      📤 More
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+
+    // Gallery thumb click handler
+    document.querySelectorAll(".gallery-thumbs img").forEach((thumb) => {
+      thumb.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const idx = parseInt(thumb.dataset.idx);
+        document.getElementById("galleryMain").style.backgroundImage = `url('${images[idx]}')`;
+        document.querySelectorAll(".gallery-thumbs img").forEach((t) => t.classList.remove("active"));
+        thumb.classList.add("active");
+        
+        // Update badge
+        const badge = document.querySelector('.gallery-badge');
+        if (badge) badge.textContent = `${idx + 1}/${images.length}`;
+      });
+    });
+
+    // Main gallery click
+    const galleryMain = document.getElementById("galleryMain");
+    if (images[0]) {
+      galleryMain.style.cursor = 'pointer';
+      galleryMain.title = 'Click to enlarge';
+    }
+
+    if (!item.sold) {
+      // Buy now button
+      document.getElementById("buyNowBtn").addEventListener("click", () => {
+        // Track buy event
+        try {
+          fetch('/api/analytics', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              page: '/item.html',
+              event: 'buy_now_clicked',
+              itemId: item.id,
+              timestamp: Date.now()
+            })
+          }).catch(() => {});
+        } catch {}
+        
+        window.open(whatsappLink(item.phone, buyNowMessage(item)), "_blank");
+      });
+      
+      // Add to cart button
+      document.getElementById("addCartBtn").addEventListener("click", (e) => {
+        const added = cart.add(item);
+        if (added) {
+          e.target.textContent = "✅ " + t('addedToCart') || "Added ✓";
+          e.target.style.background = "#10b981";
+        } else {
+          e.target.textContent = "🛒 " + t('alreadyInCart') || "Already in cart";
+          e.target.style.background = "#6b7280";
+        }
+        setTimeout(() => {
+          e.target.textContent = "🛒 " + t('addToCart');
+          e.target.style.background = "";
+        }, 2000);
+      });
+      
+      // Contact seller button
+      document.getElementById("contactBtn").href = whatsappLink(item.phone, contactMessage(item));
+      document.getElementById("contactBtn").target = "_blank";
+    }
+
+    // Update translations
+    updatePageTranslations();
+  }
+
+  async function load() {
+    if (!id) {
+      container.innerHTML = `<p class="empty-state">No listing specified.</p>`;
+      return;
+    }
+    
+    container.innerHTML = `<p class="empty-state">${t('loading')}</p>`;
+    
+    try {
+      const item = await api.getItem(id);
+      render(item);
+      
+      // Track page view with item details
+      try {
+        fetch('/api/analytics', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            page: '/item.html',
+            event: 'item_viewed',
+            itemId: item.id,
+            category: item.category,
+            price: item.price,
+            timestamp: Date.now()
+          })
+        }).catch(() => {});
+      } catch {}
+      
+    } catch (e) {
+      container.innerHTML = `<p class="empty-state">${t('error')}: ${escapeHtml(e.message)}</p>`;
+    }
+  }
+
+  load();
+</script>
+
+</body>
+</html>

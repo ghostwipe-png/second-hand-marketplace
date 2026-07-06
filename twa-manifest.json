@@ -1,0 +1,57 @@
+{
+  "packageId": "com.secondhand.marketplace",
+  "host": "second-hand.petersonadipo.workers.dev",
+  "name": "Second Hand",
+  "launcherName": "Second Hand",
+  "display": "standalone",
+  "themeColor": "#F59E0B",
+  "themeColorDark": "#000000",
+  "navigationColor": "#F59E0B",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#F59E0B",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#FFFFFF",
+  "enableNotifications": true,
+  "startUrl": "/?utm_source=android_app",
+  "iconUrl": "https://second-hand.petersonadipo.workers.dev/icons/icon-512x512.png",
+  "maskableIconUrl": "https://second-hand.petersonadipo.workers.dev/icons/icon-512x512.png",
+  "monochromeIconUrl": "https://second-hand.petersonadipo.workers.dev/icons/icon-512x512.png",
+  "splashScreenFadeOutDuration": 0,
+  "signingKey": {
+    "path": "C:\\Users\\adipo\\Videos\\second-hand\\second-hand\\android.keystore",
+    "alias": "android"
+  },
+  "appVersionName": "2",
+  "appVersionCode": 5,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://second-hand.petersonadipo.workers.dev/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": true
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": false,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://second-hand.petersonadipo.workers.dev/",
+  "minSdkVersion": 21,
+  "orientation": "any",
+  "fingerprints": [
+    "CD:81:F3:71:9F:6A:DF:18:CE:E5:A5:8D:D9:08:43:06:B0:FE:92:D7:06:4F:19:40:88:6F:CF:C7:1F:78:9F:8F"
+  ],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "auto",
+  "displayOverride": [
+    "standalone",
+    "fullscreen"
+  ],
+  "appVersion": "2"
+}

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Second Hand — New & Preloved Marketplace</title>
+<meta name="description" content="Second Hand — The global marketplace for pre-loved and brand new items. Buy and sell directly with real people. No middleman, no fees.">
+<link rel="stylesheet" href="/css/style.css">
+
+<!-- PWA Meta Tags -->
+<meta name="theme-color" content="#f59e0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Second Hand">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512x512.png">
+
+<!-- SEO Meta Tags -->
+<meta property="og:title" content="Second Hand — Global Marketplace">
+<meta property="og:description" content="Buy and sell new & pre-loved items worldwide. Connect directly with sellers on WhatsApp. No fees, no middleman.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://second-hand.petersonadipo.workers.dev">
+<meta property="og:image" content="https://second-hand.petersonadipo.workers.dev/icons/icon-512x512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Second Hand Marketplace">
+<meta name="twitter:description" content="New & pre-loved items. Direct from sellers on WhatsApp. No middleman.">
+
+<!-- Preload critical resources -->
+<link rel="preload" href="/css/style.css" as="style">
+<link rel="preload" href="/js/app.js" as="script">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://second-hand.petersonadipo.workers.dev">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="inner">
+    <a class="logo" href="/">MARKET<span>PLACE</span></a>
+    <nav class="main-nav">
+      <a class="nav-link active" href="/" data-i18n="browse">Browse</a>
+      <a class="nav-link" href="/sell.html" data-i18n="sell">Sell an item</a>
+      <a class="nav-link" href="/my-listings.html" data-i18n="myListings">My listings</a>
+      <a class="nav-link cart-link" href="/cart.html">
+        <span data-i18n="cart">Cart</span>
+        <span class="cart-count" data-cart-count>0</span>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>New & Preloved — Direct from Real Sellers</h1>
+  <p>Your global marketplace for brand new finds and second-hand treasures. No middleman, no fees — just you and the seller on WhatsApp.</p>
+  <div class="hero-actions">
+    <a href="/sell.html" class="btn btn-primary btn-lg">📦 Start Selling</a>
+    <a href="/app/download" download="Second-Hand.apk" class="btn btn-outline btn-lg">📱 Get the App</a>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="toolbar">
+    <input type="search" id="searchInput" data-i18n-placeholder="search" placeholder="Search for a couch, a bike, a bookshelf…">
+    <select id="categorySelect">
+      <option value="" data-i18n="allCategories">All categories</option>
+      <option value="electronics">🖥️ Electronics</option>
+      <option value="phones">📱 Phones & Tablets</option>
+      <option value="furniture">🪑 Furniture</option>
+      <option value="clothing">👕 Clothing</option>
+      <option value="shoes">👟 Shoes & Sneakers</option>
+      <option value="books">📚 Books</option>
+      <option value="vehicles">🚗 Vehicles</option>
+      <option value="home">🏠 Home & Kitchen</option>
+      <option value="sports">⚽ Sports</option>
+      <option value="kids">🧒 Kids</option>
+      <option value="beauty">💄 Beauty & Health</option>
+      <option value="other">📦 Other</option>
+    </select>
+    <select id="sortSelect" class="sort-select">
+      <option value="newest">🆕 Newest</option>
+      <option value="popular">🔥 Most Viewed</option>
+      <option value="price-low">💰 Price: Low to High</option>
+      <option value="price-high">💎 Price: High to Low</option>
+    </select>
+  </div>
+
+  <div class="board" id="board">
+    <p class="empty-state">Pinning up the board…</p>
+  </div>
+  
+  <div id="paginationContainer"></div>
+</div>
+
+<footer class="site-footer">
+  <p>Second Hand — Global Marketplace for New & Preloved Items</p>
+  <p style="font-size:0.7rem; opacity:0.5;">Connecting buyers and sellers worldwide • No middleman • No fees</p>
+</footer>
+
+<script src="/js/app.js"></script>
+<script>
+  const board = document.getElementById("board");
+  const paginationContainer = document.getElementById("paginationContainer");
+  const searchInput = document.getElementById("searchInput");
+  const categorySelect = document.getElementById("categorySelect");
+  const sortSelect = document.getElementById("sortSelect");
+  let debounceTimer;
+  let currentPage = 1;
+
+  function updateTranslations() {
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (key) el.textContent = t(key);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+      const key = el.getAttribute('data-i18n-placeholder');
+      if (key) el.placeholder = t(key);
+    });
+  }
+
+  async function renderCard(item) {
+    const cover = item.images[0] ? api.imageUrl(item.images[0]) : "";
+    const photoInner = cover ? `style="background-image:url('${cover}')"` : "";
+    
+    // Check favorite status
+    let favData = { isFavorited: false, totalFavorites: 0 };
+    try {
+      favData = await api.checkFavorite(item.id);
+    } catch {}
+    
+    const viewsDisplay = item.views > 50 ? `🔥 ${item.views}` : (item.views > 0 ? `👁️ ${item.views}` : '');
+    
+    return `
+      <div class="card-wrapper">
+        <a class="card" href="/item.html?id=${item.id}">
+          <span class="pin"></span>
+          ${item.sold ? `<span class="sold-stamp">${t('sold')}</span>` : ""}
+          ${item.isBusiness ? '<span class="business-badge" title="Verified Business">🏪</span>' : ""}
+          <div class="card-photo" ${photoInner}>${cover ? "" : "📷"}</div>
+          <div class="card-body">
+            ${item.businessName ? `<div class="card-shop">🏪 ${escapeHtml(item.businessName)}</div>` : ""}
+            <div class="card-title">${escapeHtml(item.title)}</div>
+            <div class="card-desc">${escapeHtml(item.description).slice(0, 90)}${item.description.length > 90 ? "…" : ""}</div>
+            <div class="card-meta">
+              <span class="card-category">${CATEGORY_LABELS[item.category] || item.category}</span>
+              <span class="ticket">${formatPrice(item.price)}</span>
+            </div>
+          </div>
+        </a>
+        <div class="card-actions">
+          ${viewsDisplay ? `<span class="card-views">${viewsDisplay}</span>` : ''}
+          <button class="favorite-btn-inline ${favData.isFavorited ? 'active' : ''}" 
+                  data-item-id="${item.id}" 
+                  onclick="toggleFavoriteCard(event, '${item.id}')" 
+                  title="${t('favorite')}">
+            ${favData.isFavorited ? '❤️' : '🤍'}
+            ${favData.totalFavorites > 0 ? `<span class="fav-count-inline">${favData.totalFavorites}</span>` : ''}
+          </button>
+          <button class="quick-copy-btn" onclick="event.preventDefault();event.stopPropagation();copyItemLink('${item.id}')" title="${t('copyLink')}">🔗</button>
+        </div>
+      </div>`;
+  }
+
+  // Toggle favorite from card
+  async function toggleFavoriteCard(event, itemId) {
+    event.preventDefault();
+    event.stopPropagation();
+    const btn = event.currentTarget;
+    const isActive = btn.classList.contains('active');
+    
+    try {
+      if (isActive) {
+        const data = await api.removeFavorite(itemId);
+        btn.classList.remove('active');
+        btn.innerHTML = `🤍${data.favorites > 0 ? `<span class="fav-count-inline">${data.favorites}</span>` : ''}`;
+      } else {
+        const data = await api.addFavorite(itemId);
+        btn.classList.add('active');
+        btn.innerHTML = `❤️${data.favorites > 0 ? `<span class="fav-count-inline">${data.favorites}</span>` : ''}`;
+      }
+    } catch (err) {
+      console.log('Favorite toggle failed:', err);
+    }
+  }
+  // Make toggleFavoriteCard globally accessible
+  window.toggleFavoriteCard = toggleFavoriteCard;
+
+  async function load(page = 1) {
+    currentPage = page;
+    board.innerHTML = `<p class="empty-state">${t('loading')}</p>`;
+    paginationContainer.innerHTML = '';
+    
+    try {
+      const params = { sold: "0", page: page, limit: 20, sort: sortSelect.value };
+      if (searchInput.value.trim()) params.q = searchInput.value.trim();
+      if (categorySelect.value) params.category = categorySelect.value;
+      
+      const { items, pagination } = await api.listItems(params);
+      
+      if (!items || items.length === 0) {
+        board.innerHTML = `<p class="empty-state">${t('emptyBoard')} — <a href="/sell.html" style="color:inherit;text-decoration:underline;">${t('sell')}</a>.</p>`;
+        return;
+      }
+      
+      // Render all cards (favorites checked in parallel)
+      const cards = await Promise.all(items.map(renderCard));
+      board.innerHTML = cards.join("");
+      
+      if (pagination && pagination.pages > 1) {
+        paginationContainer.innerHTML = renderPagination(pagination, 'load');
+      }
+      
+      updateTranslations();
+      
+    } catch (e) {
+      board.innerHTML = `<p class="empty-state">${t('error')}: ${escapeHtml(e.message)}</p>`;
+    }
+  }
+
+  searchInput.addEventListener("input", () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => load(1), 300);
+  });
+  
+  categorySelect.addEventListener("change", () => load(1));
+  sortSelect.addEventListener("change", () => load(1));
+
+  load();
+  window.addEventListener('languagechange', updateTranslations);
+</script>
+
+</body>
+</html>

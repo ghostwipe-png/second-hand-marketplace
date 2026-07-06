@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.secondhand.marketplace",
+    "sha256_cert_fingerprints": ["CD:81:F3:71:9F:6A:DF:18:CE:E5:A5:8D:D9:08:43:06:B0:FE:92:D7:06:4F:19:40:88:6F:CF:C7:1F:78:9F:8F"]
+  }
+}]
